@@ -440,19 +440,19 @@ function sponsorCard(t, { H }) {
 
 // ---------------------------------------------------------------- services: type under a rule, no box
 
-const RULE_W = W - 24; // leaves a gutter between the two columns
+const TEXT_COL = W - 32; // the text stops short, so two columns keep a gutter; the rule runs the full tile like a card edge
 
 function servicesLayout() {
   const probe = new Sheet(W, 10, themes.light);
-  return { lines: Math.max(...services.map((v) => probe.wrap('s4', v.text, 15, RULE_W - 8).length)) };
+  return { lines: Math.max(...services.map((v) => probe.wrap('s4', v.text, 15, TEXT_COL).length)) };
 }
 
 function service(t, v, { lines }) {
   const H = 64 + (lines - 1) * 22 + 18;
   const s = new Sheet(W, H, t);
-  s.add(`<path d="M0 .75H${RULE_W}" stroke="${t.ink}" stroke-width="1.5"/>`);
+  s.add(`<path d="M0 .75H${W}" stroke="${t.ink}" stroke-width="1.5"/>`);
   s.text('s6', v.title, 0, 36, 19, { tracking: -0.01 });
-  s.wrap('s4', v.text, 15, RULE_W - 8).forEach((line, i) =>
+  s.wrap('s4', v.text, 15, TEXT_COL).forEach((line, i) =>
     s.text('s4', line, 0, 64 + i * 22, 15, { fill: t.ink2 }),
   );
   return s.render(`${v.title}. ${v.text}`);
