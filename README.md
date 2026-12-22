@@ -30,7 +30,7 @@ Seven years building scalable systems: as a Java engineer at VMware, now at Nexu
 
 <p>
 <a href="https://www.linkedin.com/in/denislav-zaimov-74120719a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/career-dark.svg"><img src="assets/career-light.svg" width="416" alt="Career chart. Founder and CEO of NexuVault from 2024 to now. Java Software Engineer (MTS) at VMware from 2021 to 2024. Open-source contributor on GitHub from 2019 to now."></picture></a>
-<a href="https://www.linkedin.com/in/denislav-zaimov-74120719a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg"><img src="assets/stack-light.svg" width="416" alt="stack: Java, Spring Boot, Spring MVC, PostgreSQL, TypeScript, JavaScript, Python, C# and ASP.NET Core. practice: Software architecture, Legacy modernization, Scalability, Code review, Continuous integration, Database administration, QA engineering, Defect triage."></picture></a>
+<a href="https://www.linkedin.com/in/denislav-zaimov-74120719a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg"><img src="assets/stack-light.svg" width="416" alt="stack: Java, Spring Boot, Spring MVC, PostgreSQL, TypeScript, JavaScript, Python, C#, ASP.NET Core. cloud: AWS, Cloud applications, Cloud management. practice: Software architecture, Legacy modernization, Scalability, Code review."></picture></a>
 </p>
 
 <h3><a href="https://github.com/dzaimov01?tab=repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/heading-builds-dark.svg"><img src="assets/heading-builds-light.svg" width="416" alt="Reference builds"></picture></a></h3>

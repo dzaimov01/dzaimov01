@@ -460,12 +460,20 @@ function service(t, v, { lines }) {
 
 // ---------------------------------------------------------------- career chart and skills
 
-const CAREER_H = 252;
+// The skills tile sets the height of the pair: its longer column, plus the bottom margin.
+const ITEM_PITCH = 21;
+const groupHeight = (g) => 36 + (g.items.length - 1) * ITEM_PITCH; // label to last item
+const GROUP_GAP = 36;
+const CAREER_H =
+  46 +
+  Math.max(...stack.map((col) => col.reduce((sum, g) => sum + groupHeight(g), 0) + (col.length - 1) * GROUP_GAP)) +
+  23;
 
 function careerCard(t) {
   const s = new Sheet(W, CAREER_H, t);
   const { from, to, ticks } = career.axis;
-  const AXIS_Y = 202;
+  const AXIS_Y = CAREER_H - 50;
+  const ROW = Math.round((AXIS_Y - 52) / career.rows.length);
   const x = (year) => r(PAD + ((Math.min(year, to) - from) / (to - from)) * (W - PAD * 2));
   const today = new Date();
   const now = today.getFullYear() + today.getMonth() / 12;
@@ -473,7 +481,7 @@ function careerCard(t) {
   s.add(`<rect width="${W}" height="${CAREER_H}" rx="${RADIUS}" ${t.surface}/>`);
 
   // year marks: a short tick beside each bar and one on the axis, clear of the labels
-  const mids = career.rows.map((_, i) => 46 + i * 50 + 15);
+  const mids = career.rows.map((_, i) => 46 + i * ROW + 15);
   for (const year of ticks) {
     const marks = mids.map((m) => `M${x(year)} ${m - 9}V${m + 9}`).join('') + `M${x(year)} ${AXIS_Y - 5}V${AXIS_Y}`;
     s.add(`<path d="${marks}" stroke="${t.line}" stroke-width="1"/>`);
@@ -485,8 +493,8 @@ function careerCard(t) {
   });
 
   career.rows.forEach((row, i) => {
-    const base = 46 + i * 50;
-    const mid = base + 15;
+    const base = 46 + i * ROW;
+    const mid = mids[i];
     s.text('s5', row.role, PAD, base, 14.5, { fill: t.ink });
     s.text('m4', row.dates, W - PAD, base, 12, { fill: t.muted, anchor: 'end' });
     const x0 = x(row.from);
@@ -503,20 +511,31 @@ function careerCard(t) {
   return s.render(career.alt);
 }
 
+const stackAlt = () =>
+  stack
+    .flat()
+    .map((g) => `${g.label}: ${g.items.join(', ')}.`)
+    .join(' ');
+
 function stackCard(t) {
   const s = new Sheet(W, CAREER_H, t);
   const COL = (W - PAD * 2) / 2;
   s.add(`<rect width="${W}" height="${CAREER_H}" rx="${RADIUS}" ${t.surface}/>`);
-  stack.forEach((col, c) => {
+  stack.forEach((groups, c) => {
     const x0 = PAD + c * COL;
-    s.text('m4', col.label, x0, 46, 12, { fill: t.muted });
-    s.add(`<path d="M${x0} 58H${x0 + COL - (c === 0 ? 20 : 0)}" stroke="${t.line}" stroke-width="1"/>`);
-    col.items.forEach((item, i) => {
-      if (s.width('s4', item, 14.5) > COL - 20) throw new Error(`skill is too wide for its column: ${item}`);
-      s.text('s4', item, x0, 82 + i * 21, 14.5, { fill: t.ink });
-    });
+    const room = c === stack.length - 1 ? COL : COL - 20; // the last column may run to the edge
+    let y = 46;
+    for (const g of groups) {
+      s.text('m4', g.label, x0, y, 12, { fill: t.muted });
+      s.add(`<path d="M${x0} ${y + 12}H${x0 + room}" stroke="${t.line}" stroke-width="1"/>`);
+      g.items.forEach((item, i) => {
+        if (s.width('s4', item, 14.5) > room) throw new Error(`skill is too wide for its column: ${item}`);
+        s.text('s4', item, x0, y + 36 + i * ITEM_PITCH, 14.5, { fill: t.ink });
+      });
+      y += groupHeight(g) + GROUP_GAP;
+    }
   });
-  return s.render(stack.map((col) => `${col.label}: ${col.items.join(', ')}.`).join(' '));
+  return s.render(stackAlt());
 }
 
 // ---------------------------------------------------------------- write
@@ -550,5 +569,6 @@ for (const [mode, t] of Object.entries(themes)) {
 
 // the README gives each button its drawn width
 const widths = Object.keys(buttons).map((kind) => `${kind} ${buttonWidth(kind) + BTN_GAP}`);
+console.log(`skills tile alt for the README: ${stackAlt()}`);
 console.log(`button widths for the README: ${widths.join(', ')}`);
 console.log(`${count} files, ${(bytes / 1024).toFixed(0)} KB, card text lines: ${layout.textLines}`);

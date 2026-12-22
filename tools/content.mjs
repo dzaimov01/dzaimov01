@@ -80,15 +80,19 @@ export const career = {
   alt: 'Career chart. Founder and CEO of NexuVault from 2024 to now. Java Software Engineer (MTS) at VMware from 2021 to 2024. Open-source contributor on GitHub from 2019 to now.',
 };
 
+// Skills tile: two columns, each a list of groups. The stack and practice lines are LinkedIn
+// skills and the two cloud lines are LinkedIn services; AWS is the owner's own addition.
 export const stack = [
-  {
-    label: 'stack',
-    items: ['Java', 'Spring Boot', 'Spring MVC', 'PostgreSQL', 'TypeScript', 'JavaScript', 'Python', 'C# and ASP.NET Core'],
-  },
-  {
-    label: 'practice',
-    items: ['Software architecture', 'Legacy modernization', 'Scalability', 'Code review', 'Continuous integration', 'Database administration', 'QA engineering', 'Defect triage'],
-  },
+  [
+    {
+      label: 'stack',
+      items: ['Java', 'Spring Boot', 'Spring MVC', 'PostgreSQL', 'TypeScript', 'JavaScript', 'Python', 'C#', 'ASP.NET Core'],
+    },
+  ],
+  [
+    { label: 'cloud', items: ['AWS', 'Cloud applications', 'Cloud management'] },
+    { label: 'practice', items: ['Software architecture', 'Legacy modernization', 'Scalability', 'Code review'] },
+  ],
 ];
 
 export const builds = [
