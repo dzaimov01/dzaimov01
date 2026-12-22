@@ -2,34 +2,94 @@
 // Edit, then run `npm run build` in this folder to redraw assets/.
 // The README's alt texts repeat these lines: change both together.
 
+// Headline, facts, services, career and skills follow the LinkedIn profile
+// (linkedin.com/in/denislav-zaimov-74120719a). Change them there first, then here.
+
 export const hero = {
   name: 'Denislav Zaimov',
-  claim: ['Backend and', 'security engineer', 'for SaaS teams'],
-  facts: ['Formerly a software engineer at VMware.', 'Open for one or two projects a month.'],
+  claim: ['I fix software that', 'was built fast and now', 'has real customers.'],
+  facts: ['Founder of NexuVault, in Plovdiv, Bulgaria.', 'Formerly a Java engineer at VMware.'],
 };
 
+// The first is the main action and is drawn solid; `heart` adds GitHub's sponsor heart.
 export const buttons = {
-  book: 'Book a call',
-  sponsor: 'Sponsor on GitHub',
-  email: 'Send an email',
+  book: { label: 'Book a call', solid: true },
+  inquiry: { label: 'Send a project inquiry' },
+  sponsor: { label: 'Sponsor on GitHub', heart: true },
+  email: { label: 'Send an email' },
 };
 
 export const headings = {
+  work: 'What I take on',
+  career: 'Experience',
   builds: 'Reference builds',
-  process: 'How a project runs',
+  start: 'Start a project',
   sponsor: 'Open-source roadmap',
 };
 
-// The hero diagram: one request line, four checks, three outcomes.
-export const trace = {
-  nodes: ['client', 'IP', 'JWT', 'rate', 'schema', 'upstream'],
-  logLabel: 'audit log',
-  log: [
-    { status: '200', request: 'POST /orders', by: 'passed', tone: 'ok' },
-    { status: '403', request: 'GET /admin/users', by: 'jwt', tone: 'deny' },
-    { status: '429', request: 'POST /login', by: 'rate', tone: 'warn' },
+// The hero diagram: one workflow, the three tests from the LinkedIn summary, and the answer.
+// `fails` lists [test, step] pairs; everything else passes.
+export const review = {
+  corner: 'one workflow',
+  steps: ['sign-up', 'cart', 'payment', 'receipt'],
+  tests: ['restricted access', 'interruption', 'concurrent use'],
+  fails: [
+    [0, 3],
+    [2, 2],
   ],
+  answerLabel: 'answer',
+  answer: [
+    { verdict: 'keep', text: 'sign-up and cart, as built', tone: 'ok' },
+    { verdict: 'rework', text: 'payment and receipt', tone: 'deny' },
+    { verdict: 'go live', text: 'once both are reworked', tone: 'accentText' },
+  ],
+  alt: 'One workflow of four steps, sign-up, cart, payment and receipt, is tested three ways: under restricted access, interruption and concurrent use. Receipt fails the access test and payment fails under concurrent use. The answer: keep sign-up and cart as built, rework payment and receipt, go live once both are reworked.',
 };
+
+export const services = [
+  {
+    slug: 'review',
+    title: 'Review and repair',
+    text: 'Products that were built quickly and are now in production, including prototypes written with AI tools.',
+  },
+  {
+    slug: 'migrations',
+    title: 'Migrations',
+    text: 'Systems a business depends on and can\u2019t switch off: Spring upgrades, infrastructure moves and legacy platforms.',
+  },
+  {
+    slug: 'architecture',
+    title: 'Architecture for load',
+    text: 'Backend architecture for heavy load, up to millions of requests per second.',
+  },
+  {
+    slug: 'custom',
+    title: 'Custom software and private AI',
+    text: 'Custom business software, and private AI setups that define who can use the company\u2019s documents.',
+  },
+];
+
+// Career chart. `from` and `to` are years with a decimal for the month; `to: null` runs to today.
+export const career = {
+  axis: { from: 2019, to: 2027, ticks: [2019, 2021, 2023, 2025, 2027] },
+  rows: [
+    { role: 'Founder and CEO, NexuVault', dates: '2024 \u2013 now', from: 2024.08, to: null, kind: 'accent' },
+    { role: 'Java Software Engineer (MTS), VMware', dates: '2021 \u2013 2024', from: 2021.5, to: 2024.12, kind: 'solid' },
+    { role: 'Open-source contributor, GitHub', dates: '2019 \u2013 now', from: 2019.17, to: null, kind: 'line' },
+  ],
+  alt: 'Career chart. Founder and CEO of NexuVault from 2024 to now. Java Software Engineer (MTS) at VMware from 2021 to 2024. Open-source contributor on GitHub from 2019 to now.',
+};
+
+export const stack = [
+  {
+    label: 'stack',
+    items: ['Java', 'Spring Boot', 'Spring MVC', 'PostgreSQL', 'TypeScript', 'JavaScript', 'Python', 'C# and ASP.NET Core'],
+  },
+  {
+    label: 'practice',
+    items: ['Software architecture', 'Legacy modernization', 'Scalability', 'Code review', 'Continuous integration', 'Database administration', 'QA engineering', 'Defect triage'],
+  },
+];
 
 export const builds = [
   {

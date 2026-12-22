@@ -9,7 +9,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as fontkit from 'fontkit';
-import { hero, buttons, headings, trace, builds, planned, plannedTag, sponsorTile } from './content.mjs';
+import {
+  hero,
+  buttons,
+  headings,
+  review,
+  services,
+  career,
+  stack,
+  builds,
+  planned,
+  plannedTag,
+  sponsorTile,
+} from './content.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.join(here, '..', 'assets');
@@ -34,6 +46,7 @@ const RADIUS = 6; // GitHub's own box radius
 const themes = {
   light: {
     surface: 'fill="#1f2328" fill-opacity=".055"',
+    edge: 'stroke="#1f2328" stroke-opacity=".2"',
     ink: '#111111',
     ink2: '#3b3e44',
     muted: '#5c5f66',
@@ -48,6 +61,7 @@ const themes = {
   },
   dark: {
     surface: 'fill="#ffffff" fill-opacity=".05"',
+    edge: 'stroke="#ffffff" stroke-opacity=".22"',
     ink: '#f0f3f6',
     ink2: '#c4cbd3',
     muted: '#9198a1',
@@ -153,120 +167,133 @@ class Sheet {
 // ---------------------------------------------------------------- hero, text half
 
 const HERO_H = 288;
+const CLAIM = 38;
 
 function heroText(t) {
   const s = new Sheet(W, HERO_H, t);
   s.text('s6', hero.name, 0, 30, 19, { tracking: -0.01 });
-  hero.claim.forEach((line, i) => s.text('s5', line, -1, 104 + i * 44, 41, { tracking: -0.036 }));
-  hero.facts.forEach((line, i) => s.text('s4', line, 0, 236 + i * 22, 15, { fill: t.muted }));
-  return s.render(`${hero.name}. ${hero.claim.join(' ')}. ${hero.facts.join(' ')}`);
+  hero.claim.forEach((line, i) => {
+    if (s.width('s5', line, CLAIM, -0.034) > W - 24) throw new Error(`hero line is too wide: ${line}`);
+    s.text('s5', line, -1, 102 + i * 43, CLAIM, { tracking: -0.034 });
+  });
+  hero.facts.forEach((line, i) => s.text('s4', line, 0, 238 + i * 22, 15, { fill: t.muted }));
+  return s.render(`${hero.name}. ${hero.claim.join(' ')} ${hero.facts.join(' ')}`);
 }
 
-// ---------------------------------------------------------------- hero, request trace
+// ---------------------------------------------------------------- hero, the review of one workflow
 
-function heroTrace(t) {
+// Three tests run across four steps, one row at a time; then the answer is written out.
+// Every mark is drawn in its final place, so the still image is the finished review.
+function heroReview(t) {
   const s = new Sheet(W, HERO_H, t);
-  const LINE_Y = 88;
-  const DROP_Y = 148;
-  const xs = [46, 116, 174, 232, 290, 362]; // client, four checks, upstream
-  const [client, , jwt, rate, , upstream] = xs;
-  const tone = { ok: t.ok, deny: t.deny, warn: t.warn };
+  const X0 = 28;
+  const xs = [197, 253, 309, 365]; // the steps
+  const ys = [88, 118, 148]; // the tests
+  const lead = 22; // the pulse starts this far left of the first step
+  const span = xs[3] - xs[0] + lead;
+  const failed = (ti, si) => review.fails.some(([a, b]) => a === ti && b === si);
 
   s.add(`<rect width="${W}" height="${HERO_H}" rx="${RADIUS}" ${t.surface}/>`);
 
-  trace.nodes.forEach((label, i) => s.text('m4', label, xs[i], 50, 12, { fill: t.muted, anchor: 'middle' }));
+  s.text('m4', review.corner, X0, 50, 12, { fill: t.muted });
+  review.steps.forEach((label, i) => s.text('m4', label, xs[i], 50, 11, { fill: t.muted, anchor: 'middle' }));
 
-  // the request line and the two refusals that leave it
-  const stops = [client + 6, ...xs.slice(1, 5).flatMap((x) => [x - 12, x + 12]), upstream - 9];
-  let wire = '';
-  for (let i = 0; i < stops.length; i += 2) wire += `M${stops[i]} ${LINE_Y}H${stops[i + 1]}`;
-  s.add(`<path d="${wire}" stroke="${t.line}" stroke-width="1.5"/>`);
-  for (const x of [jwt, rate]) {
-    s.add(`<path d="M${x} ${LINE_Y + 20}V${DROP_Y}" stroke="${t.line}" stroke-width="1.5" stroke-dasharray="2 4"/>`);
-  }
-
-  s.add(`<circle cx="${client}" cy="${LINE_Y}" r="6" fill="none" stroke="${t.ink2}" stroke-width="1.5"/>`);
-  xs.slice(1, 5).forEach((x, i) => {
-    const final = x === jwt ? t.deny : x === rate ? t.warn : t.ink2;
-    s.add(
-      `<rect id="g${i + 1}" class="a" x="${x - 12}" y="${LINE_Y - 20}" width="24" height="40" rx="4" fill="none" stroke="${final}" stroke-width="1.5"/>`,
-    );
+  review.tests.forEach((label, ti) => {
+    const y = ys[ti];
+    s.add(`<g id="t${ti}" class="a">`);
+    s.text('m4', label, X0, y + 4, 12, { fill: t.ink });
+    s.add(`</g>`);
+    s.add(`<path d="M${xs[0] - lead} ${y}H${xs[3]}" stroke="${t.line}" stroke-width="1.5"/>`);
+    xs.forEach((x, si) => {
+      s.add(`<circle cx="${x}" cy="${y}" r="2" fill="${t.line}"/>`);
+      const tone = failed(ti, si) ? t.deny : t.ok;
+      s.add(
+        `<g id="c${ti}${si}" class="a"><circle cx="${x}" cy="${y}" r="4.5" fill="${tone}"/>` +
+          (failed(ti, si)
+            ? `<circle cx="${x}" cy="${y}" r="9.25" fill="none" stroke="${tone}" stroke-width="1.5"/>`
+            : '') +
+          `</g>`,
+      );
+    });
+    s.add(`<circle id="q${ti}" class="a" cx="${xs[3]}" cy="${y}" r="3" fill="${t.ink}" opacity="0"/>`);
   });
-  s.add(
-    `<rect id="up" class="a" x="${upstream - 9}" y="${LINE_Y - 9}" width="18" height="18" rx="3" fill="none" stroke="${t.ok}" stroke-width="1.5"/>`,
-  );
 
-  // three requests, each drawn where it ends up; the animation walks it there
-  s.add(`<circle id="p1" class="a" cx="${upstream}" cy="${LINE_Y}" r="4.5" fill="${t.ok}"/>`);
-  s.add(`<circle id="p2" class="a" cx="${jwt}" cy="${DROP_Y}" r="4.5" fill="${t.deny}"/>`);
-  s.add(`<circle id="p3" class="a" cx="${rate}" cy="${DROP_Y}" r="4.5" fill="${t.warn}"/>`);
-
-  // the audit log
-  s.add(`<path d="M28 170H${W - 28}" stroke="${t.line}" stroke-width="1"/>`);
-  s.text('m4', trace.logLabel, 28, 196, 12, { fill: t.muted });
-  trace.log.forEach((row, i) => {
-    const y = 222 + i * 22;
-    s.add(`<g id="l${i + 1}" class="a">`);
-    s.text('m5', row.status, 28, y, 13, { fill: tone[row.tone] });
-    s.text('m4', row.request, 68, y, 13, { fill: t.ink });
-    s.text('m4', row.by, W - 28, y, 13, { fill: t.muted, anchor: 'end' });
+  s.add(`<path d="M${X0} 174H${W - X0}" stroke="${t.line}" stroke-width="1"/>`);
+  s.text('m4', review.answerLabel, X0, 199, 12, { fill: t.muted });
+  review.answer.forEach((row, i) => {
+    const y = 224 + i * 22;
+    s.add(`<g id="v${i}" class="a">`);
+    s.text('m5', row.verdict, X0, y, 13, { fill: t[row.tone] });
+    s.text('m4', row.text, X0 + 72, y, 13, { fill: t.ink });
     s.add(`</g>`);
   });
 
-  const dx = (x) => client - x; // start offset from the resting place
-  const dy = LINE_Y - DROP_Y;
-  s.css = [
+  const starts = [4, 28, 52]; // when each test begins, in percent of the loop
+  const RUN = 16;
+  const css = [
     `.a{animation-duration:10s;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.45,0,.3,1)}`,
-    `#p1{animation-name:p1}#p2{animation-name:p2}#p3{animation-name:p3}`,
-    `#l1{animation-name:l1}#l2{animation-name:l2}#l3{animation-name:l3}`,
-    `#g2{animation-name:g2}#g3{animation-name:g3}#up{animation-name:up}`,
-    `@keyframes p1{0%{transform:translate(${dx(upstream)}px,0);opacity:0;fill:${t.ink}}2%{opacity:1}24%{transform:translate(0,0);fill:${t.ink}}27%,96%{transform:translate(0,0);opacity:1;fill:${t.ok}}100%{transform:translate(0,0);opacity:0;fill:${t.ok}}}`,
-    `@keyframes p2{0%,29%{transform:translate(${dx(jwt)}px,${dy}px);opacity:0;fill:${t.ink}}31%{opacity:1}43%{transform:translate(0,${dy}px);fill:${t.ink}}46%{transform:translate(0,${dy}px);fill:${t.deny}}53%,96%{transform:translate(0,0);opacity:1;fill:${t.deny}}100%{transform:translate(0,0);opacity:0;fill:${t.deny}}}`,
-    `@keyframes p3{0%,57%{transform:translate(${dx(rate)}px,${dy}px);opacity:0;fill:${t.ink}}59%{opacity:1}73%{transform:translate(0,${dy}px);fill:${t.ink}}76%{transform:translate(0,${dy}px);fill:${t.warn}}83%,96%{transform:translate(0,0);opacity:1;fill:${t.warn}}100%{transform:translate(0,0);opacity:0;fill:${t.warn}}}`,
-    `@keyframes l1{0%,24%{opacity:.25}27%,96%{opacity:1}100%{opacity:.25}}`,
-    `@keyframes l2{0%,50%{opacity:.25}53%,96%{opacity:1}100%{opacity:.25}}`,
-    `@keyframes l3{0%,80%{opacity:.25}83%,96%{opacity:1}100%{opacity:.25}}`,
-    `@keyframes g2{0%,43%{stroke:${t.ink2}}46%,96%{stroke:${t.deny}}100%{stroke:${t.ink2}}}`,
-    `@keyframes g3{0%,73%{stroke:${t.ink2}}76%,96%{stroke:${t.warn}}100%{stroke:${t.ink2}}}`,
-    `@keyframes up{0%,24%{stroke:${t.ink2}}27%,96%{stroke:${t.ok}}100%{stroke:${t.ink2}}}`,
-    `@media (prefers-reduced-motion:reduce){.a{animation:none}}`,
-  ].join('');
+  ];
+  starts.forEach((T, ti) => {
+    css.push(`#t${ti}{animation-name:t${ti}}#q${ti}{animation-name:q${ti};animation-timing-function:linear}`);
+    css.push(`@keyframes t${ti}{0%,${T}%{opacity:.4}${T + 3}%,96%{opacity:1}100%{opacity:.4}}`);
+    css.push(
+      `@keyframes q${ti}{0%,${T}%{transform:translateX(${-span}px);opacity:0}${T + 1}%{opacity:1}${T + RUN}%{transform:translateX(0);opacity:1}${T + RUN + 2}%,100%{transform:translateX(0);opacity:0}}`,
+    );
+    xs.forEach((x, si) => {
+      const at = r(T + (RUN * (lead + x - xs[0])) / span);
+      css.push(`#c${ti}${si}{animation-name:c${ti}${si}}`);
+      css.push(`@keyframes c${ti}${si}{0%,${at}%{opacity:0}${r(at + 1.5)}%,96%{opacity:1}100%{opacity:0}}`);
+    });
+  });
+  [74, 79, 84].forEach((at, i) => {
+    css.push(`#v${i}{animation-name:v${i}}`);
+    css.push(`@keyframes v${i}{0%,${at}%{opacity:.25}${at + 3}%,96%{opacity:1}100%{opacity:.25}}`);
+  });
+  css.push(`@media (prefers-reduced-motion:reduce){.a{animation:none}}`);
+  s.css = css.join('');
 
-  return s.render(
-    'Three API requests cross four checks: one reaches the upstream service with 200, one is refused at the JWT check with 403, one at the rate limit with 429. Each is written to the audit log.',
-  );
+  return s.render(review.alt);
 }
 
 // ---------------------------------------------------------------- buttons
 
-const BTN_H = 64;
+// A button is as wide as its label. The clear space to its right and below is part of the
+// image, so buttons in one row keep their distance, also when the row wraps on a phone.
+const BTN_H = 40;
+const BTN_PAD = 16;
+const BTN_GAP = 8;
+const BTN_DROP = 6;
+const BTN_SIZE = 15;
+const HEART = 16;
 
-// The main action is solid; every other action is outlined.
+function buttonWidth(kind) {
+  const { label, heart: withHeart } = buttons[kind];
+  const probe = new Sheet(10, 10, themes.light);
+  return Math.ceil(BTN_PAD * 2 + (withHeart ? HEART + 8 : 0) + probe.width('s6', label, BTN_SIZE));
+}
+
 function button(t, kind) {
-  const s = new Sheet(W, BTN_H, t);
-  const label = buttons[kind];
-  const solid = kind === 'book';
-  const fg = solid ? t.onAccent : t.ink;
-  if (solid) s.add(`<rect width="${W}" height="${BTN_H}" rx="${RADIUS}" fill="${t.accent}"/>`);
+  const { label, solid, heart: withHeart } = buttons[kind];
+  const w = buttonWidth(kind);
+  const s = new Sheet(w + BTN_GAP, BTN_H + BTN_DROP, t);
+  if (solid) s.add(`<rect width="${w}" height="${BTN_H}" rx="${RADIUS}" fill="${t.accent}"/>`);
   else {
     s.add(
-      `<rect x=".75" y=".75" width="${W - 1.5}" height="${BTN_H - 1.5}" rx="${RADIUS - 0.75}" fill="none" stroke="${t.ink}" stroke-width="1.5"/>`,
+      `<rect x=".5" y=".5" width="${w - 1}" height="${BTN_H - 1}" rx="${RADIUS - 0.5}" ${t.surface} ${t.edge}/>`,
     );
   }
-  if (kind === 'sponsor') {
-    const tw = s.width('s5', label, 18);
-    const x0 = (W - (18 + 10 + tw)) / 2;
-    s.add(heart(t.heart, x0, 22.5, 1));
-    s.text('s5', label, x0 + 28, 38.5, 18, { fill: fg });
-  } else {
-    s.text('s5', label, W / 2, 38.5, 18, { fill: fg, anchor: 'middle' });
+  let x = BTN_PAD;
+  if (withHeart) {
+    s.add(heart(t.heart, x, (BTN_H - HEART) / 2, HEART / 18));
+    x += HEART + 8;
   }
+  s.text('s6', label, x, 25.5, BTN_SIZE, { fill: solid ? t.onAccent : t.ink });
   return s.render(label);
 }
 
 // 18px heart at (x, y); GitHub colours it pink on its own Sponsor button
 const heart = (fill, x, y, k) =>
-  `<path transform="translate(${r(x)} ${r(y)}) scale(${k})" fill="${fill}" d="M9 16.2 2.1 9.3a4.1 4.1 0 0 1 5.8-5.8L9 4.6l1.1-1.1a4.1 4.1 0 0 1 5.8 5.8Z"/>`;
+  `<path transform="translate(${r(x)} ${r(y)}) scale(${r(k)})" fill="${fill}" d="M9 16.2 2.1 9.3a4.1 4.1 0 0 1 5.8-5.8L9 4.6l1.1-1.1a4.1 4.1 0 0 1 5.8 5.8Z"/>`;
 
 // ---------------------------------------------------------------- section headings
 
@@ -411,6 +438,87 @@ function sponsorCard(t, { H }) {
   return s.render(`${sponsorTile.title}. ${sponsorTile.text}`);
 }
 
+// ---------------------------------------------------------------- services: type under a rule, no box
+
+const RULE_W = W - 24; // leaves a gutter between the two columns
+
+function servicesLayout() {
+  const probe = new Sheet(W, 10, themes.light);
+  return { lines: Math.max(...services.map((v) => probe.wrap('s4', v.text, 15, RULE_W - 8).length)) };
+}
+
+function service(t, v, { lines }) {
+  const H = 64 + (lines - 1) * 22 + 18;
+  const s = new Sheet(W, H, t);
+  s.add(`<path d="M0 .75H${RULE_W}" stroke="${t.ink}" stroke-width="1.5"/>`);
+  s.text('s6', v.title, 0, 36, 19, { tracking: -0.01 });
+  s.wrap('s4', v.text, 15, RULE_W - 8).forEach((line, i) =>
+    s.text('s4', line, 0, 64 + i * 22, 15, { fill: t.ink2 }),
+  );
+  return s.render(`${v.title}. ${v.text}`);
+}
+
+// ---------------------------------------------------------------- career chart and skills
+
+const CAREER_H = 252;
+
+function careerCard(t) {
+  const s = new Sheet(W, CAREER_H, t);
+  const { from, to, ticks } = career.axis;
+  const AXIS_Y = 202;
+  const x = (year) => r(PAD + ((Math.min(year, to) - from) / (to - from)) * (W - PAD * 2));
+  const today = new Date();
+  const now = today.getFullYear() + today.getMonth() / 12;
+
+  s.add(`<rect width="${W}" height="${CAREER_H}" rx="${RADIUS}" ${t.surface}/>`);
+
+  // year marks: a short tick beside each bar and one on the axis, clear of the labels
+  const mids = career.rows.map((_, i) => 46 + i * 50 + 15);
+  for (const year of ticks) {
+    const marks = mids.map((m) => `M${x(year)} ${m - 9}V${m + 9}`).join('') + `M${x(year)} ${AXIS_Y - 5}V${AXIS_Y}`;
+    s.add(`<path d="${marks}" stroke="${t.line}" stroke-width="1"/>`);
+  }
+  s.add(`<path d="M${PAD} ${AXIS_Y}H${W - PAD}" stroke="${t.line}" stroke-width="1"/>`);
+  ticks.forEach((year, i) => {
+    const anchor = i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : 'middle';
+    s.text('m4', String(year), x(year), AXIS_Y + 22, 11, { fill: t.muted, anchor });
+  });
+
+  career.rows.forEach((row, i) => {
+    const base = 46 + i * 50;
+    const mid = base + 15;
+    s.text('s5', row.role, PAD, base, 14.5, { fill: t.ink });
+    s.text('m4', row.dates, W - PAD, base, 12, { fill: t.muted, anchor: 'end' });
+    const x0 = x(row.from);
+    const x1 = x(row.to ?? now);
+    const tone = row.kind === 'accent' ? t.accent : t.ink2;
+    if (row.kind === 'line') s.add(`<path d="M${x0} ${mid}H${x1}" stroke="${tone}" stroke-width="1.5"/>`);
+    else s.add(`<rect x="${x0}" y="${mid - 3}" width="${r(x1 - x0)}" height="6" rx="3" fill="${tone}"/>`);
+    // a role that is still running ends in a dot
+    if (row.to == null) s.add(`<circle cx="${x1}" cy="${mid}" r="5" fill="${tone}"/>`);
+    else if (row.kind === 'line') s.add(`<path d="M${x1} ${mid - 4}V${mid + 4}" stroke="${tone}" stroke-width="1.5"/>`);
+    if (row.kind === 'line') s.add(`<path d="M${x0} ${mid - 4}V${mid + 4}" stroke="${tone}" stroke-width="1.5"/>`);
+  });
+
+  return s.render(career.alt);
+}
+
+function stackCard(t) {
+  const s = new Sheet(W, CAREER_H, t);
+  const COL = (W - PAD * 2) / 2;
+  s.add(`<rect width="${W}" height="${CAREER_H}" rx="${RADIUS}" ${t.surface}/>`);
+  stack.forEach((col, c) => {
+    const x0 = PAD + c * COL;
+    s.text('m4', col.label, x0, 46, 12, { fill: t.muted });
+    s.add(`<path d="M${x0} 58H${x0 + COL - (c === 0 ? 20 : 0)}" stroke="${t.line}" stroke-width="1"/>`);
+    col.items.forEach((item, i) => {
+      if (s.width('s4', item, 14.5) > COL - 20) throw new Error(`skill is too wide for its column: ${item}`);
+      s.text('s4', item, x0, 82 + i * 21, 14.5, { fill: t.ink });
+    });
+  });
+  return s.render(stack.map((col) => `${col.label}: ${col.items.join(', ')}.`).join(' '));
+}
+
 // ---------------------------------------------------------------- write
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -418,6 +526,7 @@ for (const f of fs.readdirSync(outDir)) if (f.endsWith('.svg')) fs.unlinkSync(pa
 
 const layout = cardLayout();
 const roadmap = roadmapLayout();
+const servicesFit = servicesLayout();
 let bytes = 0;
 let count = 0;
 const write = (name, svg) => {
@@ -428,12 +537,18 @@ const write = (name, svg) => {
 
 for (const [mode, t] of Object.entries(themes)) {
   write(`hero-text-${mode}.svg`, heroText(t));
-  write(`hero-trace-${mode}.svg`, heroTrace(t));
+  write(`hero-review-${mode}.svg`, heroReview(t));
   for (const kind of Object.keys(buttons)) write(`button-${kind}-${mode}.svg`, button(t, kind));
   for (const key of Object.keys(headings)) write(`heading-${key}-${mode}.svg`, heading(t, key));
+  for (const v of services) write(`service-${v.slug}-${mode}.svg`, service(t, v, servicesFit));
+  write(`career-${mode}.svg`, careerCard(t));
+  write(`stack-${mode}.svg`, stackCard(t));
   for (const b of builds) write(`build-${b.slug}-${mode}.svg`, card(t, b, layout));
   for (const p of planned) write(`planned-${p.slug}-${mode}.svg`, plannedCard(t, p, roadmap));
   write(`sponsor-${mode}.svg`, sponsorCard(t, roadmap));
 }
 
+// the README gives each button its drawn width
+const widths = Object.keys(buttons).map((kind) => `${kind} ${buttonWidth(kind) + BTN_GAP}`);
+console.log(`button widths for the README: ${widths.join(', ')}`);
 console.log(`${count} files, ${(bytes / 1024).toFixed(0)} KB, card text lines: ${layout.textLines}`);
